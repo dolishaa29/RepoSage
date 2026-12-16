@@ -1,5 +1,4 @@
 import os
-
 from dotenv import load_dotenv
 from langchain.agents.middleware import ModelRetryMiddleware
 from langchain.chat_models import init_chat_model

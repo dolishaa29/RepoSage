@@ -39,8 +39,12 @@ def test_publish_sends_a_patch_to_github(client, db, user, headers):
     db.add(review)
     db.commit()
     sent = {}
+
+    def fake_send_github(token, method, path, body):
+        sent.update(method=method, path=path, body=body)
+
     with patch.object(rs, "get_token", return_value="t"), patch.object(rs, "call_github", return_value={"body": None}), \
-            patch.object(rs, "send_github", lambda token, method, path, body: sent.update(method=method, path=path, body=body)):
+            patch.object(rs, "send_github", fake_send_github):
         assert client.post(f"/reviews/{review.id}/publish-summary", headers=headers).status_code == 200
     assert sent["method"] == "PATCH" and sent["path"] == "/repos/o/r/pulls/2" and "P" in sent["body"]["body"]
 

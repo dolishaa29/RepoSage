@@ -1,8 +1,6 @@
 import difflib
 from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field, computed_field
-
 from .review import Finding
 
 

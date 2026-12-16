@@ -1,3 +1,4 @@
+from operator import itemgetter
 import os
 from urllib.parse import quote
 
@@ -54,20 +55,6 @@ def connect(db: Session, user: User, code: str):
     return user
 
 
-def remove_account(db: Session, user: User, account_id: int):
-    db.query(User.id).filter(User.id == user.id).with_for_update().one()
-    accounts = db.query(GithubAccount).filter(GithubAccount.user_id == user.id)
-    account = accounts.filter(GithubAccount.id == account_id).first()
-    if account is None:
-        raise HTTPException(status_code=404, detail="GitHub account not found")
-    if accounts.count() == 1:
-        raise HTTPException(status_code=400, detail="Keep at least one GitHub account connected")
-    db.delete(account)
-    db.commit()
-    db.refresh(user)
-    return user
-
-
 def get_repos(user: User):
     if len(user.github_accounts) == 0:
         raise HTTPException(status_code=400, detail="Connect GitHub first")
@@ -86,7 +73,7 @@ def get_repos(user: User):
             repo["account"] = account.username
             result.append(repo)
 
-    result.sort(key=lambda repo: repo["updated_at"], reverse=True)
+    result.sort(key=itemgetter("updated_at"), reverse=True)
     return result
 
 

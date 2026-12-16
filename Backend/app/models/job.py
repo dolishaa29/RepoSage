@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from ..core.timestamps import utc_now
 
 from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
 from ..core.db import Base
@@ -12,4 +12,4 @@ class Job(Base):
     status = Column(String, nullable=False, default="running")
     result = Column(JSON, nullable=True)
     error = Column(Text, nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=utc_now)

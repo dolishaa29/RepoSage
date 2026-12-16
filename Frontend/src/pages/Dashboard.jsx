@@ -8,6 +8,7 @@ import GithubAccounts from '../components/GithubAccounts';
 import { PlusIcon } from '../components/Icons';
 import RecentActivity from '../components/RecentActivity';
 import RepoList from '../components/RepoList';
+import RepoAnalysis from '../components/RepoAnalysis';
 import StatCard from '../components/StatCard';
 
 const API = import.meta.env.VITE_API_URL;
@@ -108,6 +109,7 @@ const Dashboard = () => {
         <GithubAccounts accounts={user.github_accounts} />
       </section>
 
+      <RepoAnalysis repos={repos} connected={user.github_accounts.length > 0} />
       {user.github_accounts.length > 0 && <RepoList repos={repos} showAccount={user.github_accounts.length > 1} limit={6} />}
     </div>
   );

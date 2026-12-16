@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from ..core.timestamps import utc_now
 
 from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
 from ..core.db import Base
@@ -16,4 +16,4 @@ class Review(Base):
     risk = Column(String, nullable=True)
     pr_summary = Column(Text, nullable=True)
     findings = Column(JSON, nullable=False)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=utc_now)

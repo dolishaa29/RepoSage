@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from ..core.timestamps import utc_now
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from ..core.db import Base
@@ -12,4 +12,4 @@ class Notification(Base):
     message = Column(String, nullable=False)
     link = Column(String, nullable=False)
     is_read = Column(Boolean, nullable=False, default=False)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=utc_now)

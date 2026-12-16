@@ -27,7 +27,10 @@ def run_sync(db, user, repos, pulls=()):
         calls.append(path)
         return list(pulls)
 
-    with patch.object(sync_service, "get_account_repos", lambda token: list(repos)), patch.object(sync_service, "call_github", fake_call):
+    def fake_get_account_repos(token):
+        return list(repos)
+
+    with patch.object(sync_service, "get_account_repos", fake_get_account_repos), patch.object(sync_service, "call_github", fake_call):
         sync_service.sync_user(db, user)
     return calls
 

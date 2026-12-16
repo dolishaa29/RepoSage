@@ -1,9 +1,7 @@
 import time
-
 from fastapi import HTTPException
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
-
 from ..core.db import SessionLocal
 from ..models.fix import Fix
 from ..models.seen_item import SeenItem
@@ -30,6 +28,7 @@ def notify_new_pr(db: Session, user_id: int, pr: dict, repo: str):
         return
     if mark_seen(db, user_id, f"pr:{pr['id']}"):
         add_notification(db, user_id, "new_pr", f"New PR in {repo} #{pr['number']}: {pr['title']}", repo)
+
 
 
 def sync_account(db: Session, user_id: int, account):

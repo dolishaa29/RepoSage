@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from ..core.timestamps import utc_now
 
 from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
 from ..core.db import Base
@@ -21,4 +21,4 @@ class Fix(Base):
     branch = Column(String, nullable=True)
     ci_status = Column(String, nullable=True)
     attempts = Column(Integer, nullable=False, default=0)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime(timezone=True), default=utc_now)

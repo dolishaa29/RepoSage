@@ -9,7 +9,6 @@ from .db import get_db
 
 
 SECRET_KEY = os.getenv("JWT")
-
 bearer = HTTPBearer()
 
 

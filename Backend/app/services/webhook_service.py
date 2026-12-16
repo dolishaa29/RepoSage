@@ -1,11 +1,9 @@
 import hashlib
 import hmac
 import os
-
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-
 from ..models.fix import Fix
 from ..models.github_account import GithubAccount
 from .sync_service import FIX_BRANCH, check_fix_by_id, notify_new_pr, notify_new_repo

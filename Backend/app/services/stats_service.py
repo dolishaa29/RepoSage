@@ -1,3 +1,4 @@
+from operator import itemgetter
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from ..models.fix import Fix
@@ -33,7 +34,7 @@ def get_stats(db: Session, user: User):
         if fix.ci_status == "failed":
             ci_failed += 1
 
-    top_repos = sorted(repo_findings.items(), key=lambda item: item[1], reverse=True)[:5]
+    top_repos = sorted(repo_findings.items(), key=itemgetter(1), reverse=True)[:5]
 
     reviewed_repos = {review.repo for review in reviews}
 
@@ -88,5 +89,5 @@ def recent_activity(reviews: list[Review], fixes: list[Fix]):
             "created_at": fix.created_at,
         })
 
-    items.sort(key=lambda item: item["created_at"], reverse=True)
+    items.sort(key=itemgetter("created_at"), reverse=True)
     return items[:8]

@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { BookIcon, GridIcon } from './Icons';
+
+const tools = [
+  {
+    name: 'GitDiagram',
+    origin: 'https://gitdiagram.com',
+    title: 'Architecture diagram',
+    description: 'Explore how modules connect in an interactive diagram.',
+    Icon: GridIcon,
+  },
+  {
+    name: 'Gitingest',
+    origin: 'https://gitingest.com',
+    title: 'Codebase digest',
+    description: 'Get the directory tree and source files as text for AI analysis.',
+    Icon: BookIcon,
+  },
+];
+
+export default function RepoAnalysis({ repos, connected }) {
+  const [selection, setSelection] = useState('');
+  const repo = repos.find(r => r.full_name === selection)
+    ?? repos.find(r => r.private === false) ?? repos[0];
+
+  return (
+    <section aria-labelledby="analysis-title" className="rounded-2xl border border-line bg-surface p-5 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="analysis-title" className="font-display text-xl font-bold">Repository analysis</h2>
+        {repo && (
+          <select aria-label="Repository to analyze" value={repo.full_name}
+            onChange={event => setSelection(event.target.value)}
+            className="w-full sm:w-80 h-11 rounded-xl border border-line bg-surface px-3 text-sm font-semibold focus:border-accent">
+            {repos.map(r => (
+              <option key={r.id} value={r.full_name}>{r.full_name}{r.private ? ' (private)' : ''}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {!repo ? (
+        <p className="text-sm text-ink-2">{connected ? 'No repositories available for analysis yet.' : 'Connect GitHub above to explore repository diagrams and code digests.'}</p>
+      ) : (
+        <>
+          {repo.private === false ? (
+            <div className="grid sm:grid-cols-2 gap-3">
+              {tools.map(({ name, origin, title, description, Icon }) => (
+                <a key={name} href={origin + '/' + repo.full_name} target="_blank" rel="noopener noreferrer"
+                  className="rounded-xl border border-line bg-surface-2 p-4 hover:border-accent transition-colors">
+                  <span className="flex items-center gap-2 font-bold"><Icon size={18} />{title}</span>
+                  <p className="my-2 text-sm text-ink-2">{description}</p>
+                  <span className="text-sm font-semibold">Open {name} ↗</span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-ink-2">External tools are available for public repositories only. You can index this repository in GitAudit for AI-assisted reviews.</p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <Link className="font-semibold hover:underline" to={'/repo/' + repo.full_name}>Index code or review pull requests →</Link>
+            {repo.private === false && <span className="text-muted">External tools open in a new tab with the public repository name.</span>}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

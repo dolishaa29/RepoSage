@@ -98,7 +98,11 @@ def test_other_embedding_errors_fail_at_once():
 def test_changed_file_blocks_approve():
     fix = SimpleNamespace(repo="me/mine", changes=[{"file": "a.py", "old_code": "old"}, {"file": "t.py", "old_code": ""}])
     current = {"a.py": "old", "t.py": None}
-    with patch.object(fix_service, "get_raw_file", lambda token, repo, path, ref: current[path]):
+
+    def fake_get_raw_file(token, repo, path, ref):
+        return current[path]
+
+    with patch.object(fix_service, "get_raw_file", fake_get_raw_file):
         fix_service.check_files_unchanged("t", fix, "sha")
         current["a.py"] = "newer"
         with pytest.raises(HTTPException) as error:
