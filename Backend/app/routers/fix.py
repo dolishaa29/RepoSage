@@ -14,11 +14,7 @@ router = APIRouter(prefix="/fixes", tags=["Fixes"])
 
 @router.post("", response_model=JobResponse)
 def create_fix(data: FixDto, background: BackgroundTasks, user: User = Depends(auth), db: Session = Depends(get_db)):
-    def work(job_db: Session, job_user: User):
-        fix = fix_service.make_fix(job_db, job_user, data.repo, data.pr_number, data.finding)
-        return FixResponse.model_validate(fix).model_dump(mode="json")
-
-    return job_service.start_job(db, user, background, "Fix", data.repo, work)
+    return job_service.start_job(db, user, background, "Fix", data.repo, data.model_dump(mode="json"))
 
 
 @router.get("", response_model=list[FixResponse])

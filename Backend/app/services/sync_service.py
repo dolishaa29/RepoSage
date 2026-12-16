@@ -7,7 +7,7 @@ from ..models.fix import Fix
 from ..models.seen_item import SeenItem
 from ..models.user import User
 from .fix import fix_service
-from .github_service import call_github, get_account_repos
+from .github_service import call_github, get_account_repos, pages
 from .notification_service import add_notification
 
 FIX_BRANCH = "gitaudit/"
@@ -43,7 +43,7 @@ def sync_account(db: Session, user_id: int, account):
         if repo["open_issues_count"] == 0:
             continue
 
-        pulls = call_github(account.token, f"/repos/{repo['full_name']}/pulls?per_page=100")
+        pulls = pages(account.token, f"/repos/{repo['full_name']}/pulls?per_page=100", call_github)
         for pr in pulls:
             if is_first_sync:
                 mark_seen(db, user_id, f"pr:{pr['id']}")

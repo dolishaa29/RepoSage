@@ -3,6 +3,7 @@ import Userpri from './components/Userpri'
 import UserLayout from './components/UserLayout'
 import GithubCallback from './pages/GithubCallback'
 import Dashboard from './pages/Dashboard'
+import Analysis from './pages/Analysis'
 import RepoPage from './pages/RepoPage'
 import Repos from './pages/Repos'
 import Notifications from './pages/Notifications'
@@ -18,6 +19,7 @@ function App() {
         <Route element={<Userpri><UserLayout /></Userpri>}>
           <Route path='/dashboard' element={<Dashboard/>}/>
           <Route path='/repos' element={<Repos/>}/>
+          <Route path='/analysis/:owner/:name' element={<Analysis/>}/>
           <Route path='/repo/:owner/:name' element={<RepoPage/>}/>
           <Route path='/notifications' element={<Notifications/>}/>
         </Route>

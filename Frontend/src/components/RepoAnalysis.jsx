@@ -57,6 +57,7 @@ export default function RepoAnalysis({ repos, connected }) {
             <p className="text-sm text-ink-2">External tools are available for public repositories only. You can index this repository in GitAudit for AI-assisted reviews.</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <Link className="rounded-xl px-4 py-3 bg-accent text-on-accent font-bold" to={'/analysis/' + repo.full_name}>Explore repository & ask AI ?</Link>
             <Link className="font-semibold hover:underline" to={'/repo/' + repo.full_name}>Index code or review pull requests →</Link>
             {repo.private === false && <span className="text-muted">External tools open in a new tab with the public repository name.</span>}
           </div>

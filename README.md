@@ -167,7 +167,16 @@ VITE_GITHUB_CLIENT_ID=<client id>
 
 API docs: http://localhost:8001/docs
 
-**Tests:** `cd Backend` → `pip install -r requirements-dev.txt` (adds pytest) → `pytest`. GitHub and Gemini are mocked, so nothing is sent to them. The tests use the database in `DATABASE_URL`: they make temporary `pytest-...@example.com` users and remove them at the end.
+Run `pip install -r requirements-dev.txt` and `python -m pytest` in Backend. Tests override DATABASE_URL with an in-memory SQLite database and mock external services. Verify PostgreSQL locking and pgvector search separately with a disposable PostgreSQL instance. Run `npm test`, `npm run lint` and `npm run build` in Frontend.
+
+### Backup automation
+
+Schedule `python Backend/backup.py` daily on a trusted host with PostgreSQL client tools. Set BACKUP_DATABASE_URL to the PostgreSQL connection URI and BACKUP_DIR to an existing restricted, encrypted directory outside this checkout. The script checks the archive catalog before publishing each dump. Configure retention and test restores on a separate database. No schedule is enabled automatically.
+
+### Repository analysis
+
+Select a repository on the dashboard and choose **Explore repository & ask AI**. File checks use the default branch. The score is the percentage of four file checks present. Import and complexity estimates use the last index, so refresh it after code changes. Questions send matching current excerpts and your question to Gemini. Each question is independent. Optional INPUT_USD_PER_MILLION and OUTPUT_USD_PER_MILLION values estimate the generation request cost in USD, excluding embeddings. Use Print / Save PDF to export the visible report including answers.
+
 
 **Database changes:** edit a model → `alembic revision --autogenerate -m "what changed"` → `alembic upgrade head`.
 
@@ -199,7 +208,7 @@ Open the frontend home page and choose **Continue with GitHub**. GitHub authoriz
 - Events: Repository, Pull request, Workflow run
 - Install it on your account with "All repositories". To test locally, point the URL at an ngrok tunnel to port 8001.
 
-**Background jobs:** review, fix and indexing answer at once with a job, and the page asks `GET /jobs/{id}` every 3 seconds. They keep running if you close the page, and the result shows when you come back. A failed job also makes a notification. Jobs run inside the server process, so a restart stops the running ones; they show as failed after 45 minutes.
+Reviews, fixes, indexing and questions are persisted as queued jobs. A recovery thread checks for queued work every 30 seconds. Claimed jobs interrupted by a restart expire after 45 minutes from creation. They require manual retry to avoid repeating side effects. Timeout changes status only and does not cancel work already in progress. The client polls every three seconds while the page remains open.
 
 ## API
 

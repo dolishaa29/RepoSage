@@ -14,11 +14,7 @@ router = APIRouter(tags=["Reviews"])
 
 @router.post("/reviews", response_model=JobResponse)
 def create_review(data: ReviewDto, background: BackgroundTasks, user: User = Depends(auth), db: Session = Depends(get_db)):
-    def work(job_db: Session, job_user: User):
-        review = review_service.review_pr(job_db, job_user, data.repo, data.pr_number)
-        return ReviewResponse.model_validate(review).model_dump(mode="json")
-
-    return job_service.start_job(db, user, background, "Review", data.repo, work)
+    return job_service.start_job(db, user, background, "Review", data.repo, data.model_dump(mode="json"))
 
 
 @router.post("/reviews/{review_id}/publish-summary", response_model=ReviewResponse)

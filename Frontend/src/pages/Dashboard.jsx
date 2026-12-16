@@ -11,8 +11,7 @@ import RepoList from '../components/RepoList';
 import RepoAnalysis from '../components/RepoAnalysis';
 import StatCard from '../components/StatCard';
 
-const API = import.meta.env.VITE_API_URL;
-const authHeaders = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
+import { API, authHeaders, accountWarning } from '../api';
 
 const Dashboard = () => {
   const [user, setUser] = useState(null);
@@ -37,6 +36,7 @@ const Dashboard = () => {
     }
     const response = await axios.get(`${API}/github/repos`, authHeaders());
     setRepos(response.data);
+    setError(accountWarning(response));
   }, []);
 
   useEffect(() => {

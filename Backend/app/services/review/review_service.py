@@ -6,7 +6,7 @@ from ...models.review import Review
 from ...models.user import User
 from ..agent.guardrails import hide_secrets
 from ..agent.tools import Context
-from ..github_service import call_github, get_token, send_github
+from ..github_service import call_github, get_token, pages, send_github
 from ..notification_service import add_notification
 from .graph import review_graph
 
@@ -21,7 +21,7 @@ SUMMARY_END = "<!-- gitaudit-summary-end -->"
 def review_pr(db: Session, user: User, repo: str, pr_number: int):
     token = get_token(user, repo)
     pr = call_github(token, f"/repos/{repo}/pulls/{pr_number}")
-    files = call_github(token, f"/repos/{repo}/pulls/{pr_number}/files?per_page=100")
+    files = list(pages(token, f"/repos/{repo}/pulls/{pr_number}/files?per_page=100", call_github))
     chunks, skipped = make_chunks(files)
     if pr["changed_files"] > len(files):
         skipped.append(f"{pr['changed_files'] - len(files)} more files")

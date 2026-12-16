@@ -3,8 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
-const API = import.meta.env.VITE_API_URL;
-const authHeaders = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
+import { API, authHeaders } from '../api';
 
 const Notifications = () => {
   const [notifications, setNotifications] = useState(null);

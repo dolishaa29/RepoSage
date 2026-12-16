@@ -5,9 +5,7 @@ import Cookies from 'js-cookie';
 import { CheckIcon, FixIcon } from '../components/Icons';
 import { waitForJob } from '../jobs';
 
-const API = import.meta.env.VITE_API_URL;
-const REFRESH_FIXES_EVERY = 30000;
-const authHeaders = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
+import { API, authHeaders } from '../api';
 
 const SEVERITY = {
   high: "bg-high-soft text-high-text",
@@ -119,7 +117,7 @@ const RepoPage = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12 py-8 flex flex-col gap-6">
       <header className="flex flex-col gap-3">
         <p className="text-sm text-muted">
-          <Link to="/repos" className="font-semibold text-accent-text">Repositories</Link> / {owner}
+          <Link to="/repos" className="font-semibold text-accent-text">Repositories</Link> / {owner} ? <Link className="font-semibold text-accent-text" to={`/analysis/${repo}`}>Repository analysis</Link>
         </p>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="font-display text-3xl font-bold tracking-tight break-all">{name}</h1>
@@ -338,7 +336,18 @@ const FixBox = ({ repo, prNumber, finding, fixes, setFixes }) => {
         <span className="text-sm text-ink-2">{fix.explanation}</span>
       </div>
       {fix.changes.map((change) => (
-        <Diff key={change.file} label={change.file} isTest={change.file === fix.test_file} diff={change.diff} />
+        <div key={change.file} className="min-w-0 space-y-2">
+          <Diff label={change.file} isTest={change.file === fix.test_file} diff={change.diff} />
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">Compare before and after</summary>
+            <div className="grid md:grid-cols-2 gap-2 mt-2">
+              {['old_code','new_code'].map(key => <div key={key} className="min-w-0 p-3 bg-code rounded-xl">
+                <h5 className="font-bold">{key === 'old_code' ? 'Before' : 'After'}</h5>
+                <pre className="overflow-auto max-h-96 text-xs mt-2">{change[key]}</pre>
+              </div>)}
+            </div>
+          </details>
+        </div>
       ))}
       {fix.test_file && (
         <div className="border border-line rounded-xl overflow-hidden bg-code">

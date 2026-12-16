@@ -1,4 +1,5 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from pydantic import BaseModel, Field
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -8,7 +9,7 @@ from ..models.user import User
 from ..schemas.github import GithubCodeDto, IndexResponse, PullResponse, RepoResponse
 from ..schemas.job import JobResponse
 from ..schemas.user import TokenResponse, UserResponse
-from ..services import github_service, job_service
+from ..services import analysis, github_service, job_service
 from ..services.agent import code_index
 
 router = APIRouter(prefix="/github", tags=["GitHub"])
@@ -33,8 +34,12 @@ def github_connect(data: GithubCodeDto, user: User = Depends(auth), db: Session 
 
 
 @router.get("/repos", response_model=list[RepoResponse])
-def repos(user: User = Depends(auth)):
-    return github_service.get_repos(user)
+def repos(response: Response, user: User = Depends(auth)):
+    unavailable = []
+    result = github_service.get_repos(user, unavailable)
+    if unavailable:
+        response.headers["X-Unavailable-Accounts"] = ", ".join(unavailable)
+    return result
 
 
 @router.get("/repos/{owner}/{name}/pulls", response_model=list[PullResponse])
@@ -51,7 +56,19 @@ def index_status(owner: str, name: str, user: User = Depends(auth), db: Session 
 def index_repo(owner: str, name: str, background: BackgroundTasks, user: User = Depends(auth), db: Session = Depends(get_db)):
     repo = f"{owner}/{name}"
 
-    def work(job_db: Session, job_user: User):
-        return {"chunks": code_index.index_repo(job_db, job_user, repo)}
+    return job_service.start_job(db, user, background, "Indexing", repo, {})
 
-    return job_service.start_job(db, user, background, "Indexing", repo, work)
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=1200, pattern=r"\S")
+
+
+@router.get("/repos/{owner}/{name}/analysis")
+def analyze(owner: str, name: str, user: User = Depends(auth), db: Session = Depends(get_db)):
+    return analysis.overview(db, user, f"{owner}/{name}")
+
+
+@router.post("/repos/{owner}/{name}/ask", response_model=JobResponse)
+def ask(owner: str, name: str, data: Question, background: BackgroundTasks,
+        user: User = Depends(auth), db: Session = Depends(get_db)):
+    return job_service.start_job(db, user, background, "Question", f"{owner}/{name}", data.model_dump())

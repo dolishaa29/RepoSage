@@ -17,7 +17,7 @@ LOCAL_FRONTEND_URL = "http://localhost:5174/"
 LOCAL_GITHUB_CALLBACK_URL = "http://localhost:8001/github/callback"
 CALLBACK_URL = LOCAL_GITHUB_CALLBACK_URL if FRONTEND_CALLBACK_URL == LOCAL_FRONTEND_URL else FRONTEND_CALLBACK_URL
 TIMEOUT = 30
-MAX_REPO_PAGES = 5
+
 
 
 def login(db: Session, code: str):
@@ -55,17 +55,19 @@ def connect(db: Session, user: User, code: str):
     return user
 
 
-def get_repos(user: User):
+def get_repos(user: User, unavailable=None):
     if len(user.github_accounts) == 0:
         raise HTTPException(status_code=400, detail="Connect GitHub first")
 
     result = []
+    failures = []
     seen = set()
     for account in user.github_accounts:
         try:
             repos = get_account_repos(account.token)
         except HTTPException as e:
-            raise HTTPException(status_code=e.status_code, detail=f"@{account.username}: {e.detail}")
+            failures.append((account.username, e))
+            continue
         for repo in repos:
             if repo["id"] in seen:
                 continue
@@ -73,23 +75,32 @@ def get_repos(user: User):
             repo["account"] = account.username
             result.append(repo)
 
+    if len(failures) == len(user.github_accounts):
+        username, error = failures[0]
+        raise HTTPException(error.status_code, f"@{username}: {error.detail}")
+    if unavailable is not None:
+        unavailable.extend(name for name, _ in failures)
     result.sort(key=itemgetter("updated_at"), reverse=True)
     return result
 
 
+def pages(token, path, fetch, *, explicit_first=False):
+    page = 1
+    while True:
+        batch = fetch(token, path if page == 1 and not explicit_first else f"{path}&page={page}")
+        yield from batch
+        if len(batch) < 100:
+            return
+        page += 1
+
+
 def get_account_repos(token: str):
-    repos = []
-    for page in range(1, MAX_REPO_PAGES + 1):
-        part = call_github(token, f"/user/repos?sort=updated&per_page=100&page={page}")
-        repos.extend(part)
-        if len(part) < 100:
-            break
-    return repos
+    return list(pages(token, "/user/repos?sort=updated&per_page=100", call_github, explicit_first=True))
 
 
 def get_pulls(user: User, repo: str):
     token = get_token(user, repo)
-    pulls = call_github(token, f"/repos/{repo}/pulls?per_page=100")
+    pulls = pages(token, f"/repos/{repo}/pulls?per_page=100", call_github)
     result = []
     for p in pulls:
         pull = {
@@ -107,12 +118,11 @@ def get_token(user: User, repo: str):
         raise HTTPException(status_code=400, detail="Connect GitHub first")
 
     owner = repo.split("/")[0].lower()
-    for account in user.github_accounts:
-        if account.username.lower() == owner:
-            return account.token
-
-    for account in user.github_accounts:
-        res = github_request("GET", f"https://api.github.com/repos/{repo}", headers={"Authorization": f"Bearer {account.token}"})
+    for account in sorted(user.github_accounts, key=lambda a: a.username.lower() != owner):
+        try:
+            res = github_request("GET", f"https://api.github.com/repos/{repo}", headers={"Authorization": f"Bearer {account.token}"})
+        except HTTPException:
+            continue
         if res.status_code == 200:
             return account.token
 

@@ -2,6 +2,7 @@ import os
 import uuid
 
 os.environ["GITHUB_WEBHOOK_SECRET"] = "test-webhook-secret"
+os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["SYNC_EVERY_MINUTES"] = "0"
 
 import pytest
@@ -19,24 +20,15 @@ from app.models.review import Review
 from app.models.seen_item import SeenItem
 from app.models.user import User
 
-CHILD_TABLES = (Notification, PasswordReset, SeenItem, Job, Review, Fix, GithubAccount)
-
-
-def remove_test_users():
-    db = SessionLocal()
-    test_users = db.query(User.id).filter(User.email.like("pytest-%@example.com"))
-    user_ids = [row.id for row in test_users.all()]
-    for model in CHILD_TABLES:
-        db.query(model).filter(model.user_id.in_(user_ids)).delete(synchronize_session=False)
-    db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
-    db.commit()
-    db.close()
+from app.core.db import Base, engine
 
 
 @pytest.fixture(autouse=True)
 def clean_up():
+    assert engine.url.render_as_string() == "sqlite://"
+    Base.metadata.create_all(engine)
     yield
-    remove_test_users()
+    Base.metadata.drop_all(engine)
 
 
 @pytest.fixture

@@ -5,39 +5,40 @@ import Cookies from 'js-cookie';
 import AuthLayout from '../components/AuthLayout';
 import GithubButton from '../components/GithubButton';
 
+function callbackState() {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  const token = Cookies.get("token");
+  const expected = sessionStorage.getItem("github_state");
+  const intent = sessionStorage.getItem("github_intent");
+  if (!code && !params.has("error")) return {};
+  if (!code || !expected || params.get("state") !== expected) {
+    return { error: "GitHub authorization did not complete. Try again." };
+  }
+  if (intent === "connect" && !token) {
+    return { error: "Your session expired. Continue with GitHub again." };
+  }
+  return { code, token, intent };
+}
+
 const GithubCallback = () => {
   const navigate = useNavigate();
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [{ code, token, intent, error }] = useState(callbackState);
+  const [message, setMessage] = useState(error);
+  const [busy, setBusy] = useState(Boolean(code));
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
 
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-    const token = Cookies.get("token");
-
-    if (!code && !params.has("error")) return;
-
-    const expectedState = sessionStorage.getItem("github_state");
-    const intent = sessionStorage.getItem("github_intent");
+    if (!code && !error) return;
     sessionStorage.removeItem("github_state");
     sessionStorage.removeItem("github_intent");
-    if (!code || !expectedState || params.get("state") !== expectedState) {
-      setMessage("GitHub authorization did not complete. Try again.");
-      return;
-    }
-
-    if (intent === "connect" && !token) {
-      setMessage("Your session expired. Continue with GitHub again.");
-      return;
-    }
+    if (!code) return;
 
     const finish = async () => {
       const api = import.meta.env.VITE_API_URL;
-      setBusy(true);
       try {
         if (intent === "connect") {
           await axios.post(api + "/github/connect", { code }, { headers: { Authorization: `Bearer ${token}` } });
@@ -62,7 +63,7 @@ const GithubCallback = () => {
       }
     };
     finish();
-  }, [navigate]);
+  }, [navigate, code, token, intent, error]);
 
   return (
     <AuthLayout>

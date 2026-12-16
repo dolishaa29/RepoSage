@@ -5,8 +5,7 @@ import Cookies from 'js-cookie';
 import GithubButton from '../components/GithubButton';
 import RepoList from '../components/RepoList';
 
-const API = import.meta.env.VITE_API_URL;
-const authHeaders = () => ({ headers: { Authorization: `Bearer ${Cookies.get("token")}` } });
+import { API, authHeaders, accountWarning } from '../api';
 
 const Repos = () => {
   const [user, setUser] = useState(null);
@@ -22,6 +21,7 @@ const Repos = () => {
         if (me.data.github_accounts.length > 0) {
           const response = await axios.get(`${API}/github/repos`, authHeaders());
           setRepos(response.data);
+          setError(accountWarning(response));
         }
       } catch (err) {
         if (err.response?.status === 401) {
