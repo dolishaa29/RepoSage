@@ -127,7 +127,7 @@ The database needs the `vector` extension (Neon has it; migration `0004` turns i
 ```bash
 cd Backend
 python -m venv venv && venv\Scripts\activate
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 alembic upgrade head
 uvicorn app.main:app --reload --port 8001
 ```
@@ -167,7 +167,7 @@ VITE_GITHUB_CLIENT_ID=<client id>
 
 API docs: http://localhost:8001/docs
 
-Run `pip install -r requirements-dev.txt` and `python -m pytest` in Backend. Tests override DATABASE_URL with an in-memory SQLite database and mock external services. Verify PostgreSQL locking and pgvector search separately with a disposable PostgreSQL instance. Run `npm test`, `npm run lint` and `npm run build` in Frontend.
+Backend CI builds the API container and checks the FastAPI schema. See [EC2 deployment](docs/EC2.md). Run `npm test`, `npm run lint` and `npm run build` in Frontend.
 
 ### Backup automation
 
@@ -277,7 +277,6 @@ GitHub endpoints used, with docs links: [docs/GITHUB_API.md](docs/GITHUB_API.md)
 - [x] New responsive design with light / dark theme
 - [x] Notifications with a bell: review ready, fix ready, tests passed or failed, job failed (the bell checks every 30 seconds)
 - [x] Notifications for new repos and new PRs (sync every 3 minutes, webhook for instant)
-- [x] Backend tests with pytest
 - [x] Test results update by themselves
 - [x] Background jobs for review, fix and indexing
 - [ ] **Deployment**

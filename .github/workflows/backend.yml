@@ -1,0 +1,41 @@
+name: Backend
+on:
+  pull_request:
+    paths: ['Backend/**', '.github/workflows/backend.yml']
+  push:
+    branches: [main]
+    paths: ['Backend/**', '.github/workflows/backend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t gitaudit:$GITHUB_SHA Backend
+      - name: Check imports and API schema with temporary settings
+        run: |
+          docker run --rm -e DATABASE_URL=sqlite:// -e JWT=ci -e GOOGLE_API_KEY=ci \
+            -e TOKEN_ENCRYPTION_KEY="$(openssl rand 32 | openssl base64 | tr '+/' '-_')" \
+            gitaudit:$GITHUB_SHA python -c 'from app.main import app, health; assert app.openapi()["paths"] and health() == {"status":"ok"}'
+      - name: Deploy checked image to EC2
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.EC2_DEPLOY_ENABLED == 'true'
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          LOGIN: ${{ secrets.EC2_USER }}
+          KEY: ${{ secrets.EC2_SSH_KEY }}
+          KNOWN: ${{ secrets.EC2_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          remote=(ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/deploy "$LOGIN@$HOST")
+          docker save gitaudit:$GITHUB_SHA | gzip | "${remote[@]}" 'gzip -d | docker load'
+          "${remote[@]}" bash -s -- "$GITHUB_SHA" < Backend/deploy.sh
