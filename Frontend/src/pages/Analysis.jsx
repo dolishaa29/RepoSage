@@ -19,7 +19,8 @@ function Report({ repo }) {
   const url = API + '/github/repos/' + repo;
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [indexing, setIndexing] = useState(false);
   const [question, setQuestion] = useState('');
   const [answers, setAnswers] = useState([]);
   const [refresh, setRefresh] = useState(0);
@@ -33,7 +34,8 @@ function Report({ repo }) {
   }, [url, refresh]);
 
   async function run(task) {
-    setBusy(task);
+    const setBusy = task === 'ask' ? setAsking : setIndexing;
+    setBusy(true);
     setError('');
     try {
       const response = await axios.post(url + '/' + task, task === 'ask' ? { question } : {}, authHeaders());
@@ -46,7 +48,7 @@ function Report({ repo }) {
     } catch (err) {
       setError(errorMessage(err));
     } finally {
-      setBusy('');
+      setBusy(false);
     }
   }
 
@@ -69,15 +71,16 @@ function Report({ repo }) {
         {data.truncated && <p className="text-high-text">GitHub returned a partial file tree. Counts are incomplete.</p>}
         <section className={card}>
           <h2 className={heading}>Ask about this codebase</h2>
-          <p className="text-ink-2">{data.indexed} indexed files · Indexing sends code to Gemini. Questions use matching excerpts from the default branch.</p>
-          <form className="flex flex-wrap gap-2 print:hidden" onSubmit={e => { e.preventDefault(); if (question.trim() && !busy && data.indexed) run('ask'); }}>
-            <input className="flex-1 min-w-0 basis-56 rounded-xl border border-line px-3 py-3 bg-surface-2" aria-label="Repository question" placeholder="How does a request reach the database?" maxLength={1200} value={question} disabled={!!busy} onChange={e => setQuestion(e.target.value)} />
-            <button className={action} disabled={!!busy || !question.trim() || !data.indexed}>{busy === 'ask' ? 'Thinking…' : 'Ask AI'}</button>
-            <button type="button" disabled={!!busy} className="px-3 font-semibold border border-line rounded-xl" onClick={() => run('index')}>{busy === 'index' ? 'Indexing…' : data.indexed ? 'Refresh index' : 'Index code'}</button>
+          <p className="text-ink-2">{data.indexed} indexed files · {data.indexed ? 'Ask AI searches the index first.' : 'Ask AI can read GitHub directly without indexing.'} Selected excerpts are sent to Gemini.</p>
+          <form className="flex flex-wrap gap-2 print:hidden" onSubmit={e => { e.preventDefault(); if (question.trim() && !asking) run('ask'); }}>
+            <input className="flex-1 min-w-0 basis-56 rounded-xl border border-line px-3 py-3 bg-surface-2" aria-label="Repository question" placeholder="How does a request reach the database?" maxLength={1200} value={question} disabled={asking} onChange={e => setQuestion(e.target.value)} />
+            <button className={action} disabled={asking || !question.trim()}>{asking ? 'Thinking…' : 'Ask AI'}</button>
+            <button type="button" disabled={indexing} className="px-3 font-semibold border border-line rounded-xl" onClick={() => run('index')}>{indexing ? 'Indexing…' : data.indexed ? 'Refresh index' : 'Index code'}</button>
           </form>
           {answers.map((a, i) => <article className="border-t border-line pt-4 space-y-2" key={answers.length-i}>
             <h3 className="font-bold">{a.question}</h3>
             <p className="whitespace-pre-wrap">{a.answer}</p>
+            <p className="text-muted">{a.mode === 'github' ? 'Direct GitHub excerpts' : 'Indexed search'}</p>
             {a.sources.map((s, j) => <p className="text-xs font-mono" key={s}>[{j+1}] {s}</p>)}
             {a.tokens != null && <p className="text-muted">{a.tokens} answer request tokens {a.cost != null && ' · Estimated $' + a.cost.toFixed(5)}</p>}
           </article>)}
@@ -99,7 +102,7 @@ function Report({ repo }) {
           <section className={card + ' md:col-span-2'}>
             <h2 className={heading}>Next steps</h2>
             <ul className="list-disc pl-5 space-y-1">
-              {!data.indexed && <li>Index the repository to explore imports and ask questions.</li>}
+              {!data.indexed && <li>Index the repository for semantic search and import analysis.</li>}
               {!data.truncated && Object.entries(data.checks).filter(([,ok]) => !ok).map(([label]) =>
                 <li key={label}>{recommendations[label] || 'Check ' + label}</li>)}
               {data.hotspots[0]?.branches > 0 && <li>Start a maintainability review with {data.hotspots[0].path}. Check nested conditions and missing tests.</li>}

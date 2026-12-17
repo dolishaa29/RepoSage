@@ -117,6 +117,9 @@ def count_chunks(db: Session, user: User, repo: str):
 
 
 def search_chunks(repo: str, question: str):
+    with SessionLocal() as session:
+        if not session.query(CodeChunk.id).filter_by(repo=repo).first():
+            return []
     question_vector = embeddings.embed_query(question, task_type="RETRIEVAL_QUERY")
 
     db = SessionLocal()

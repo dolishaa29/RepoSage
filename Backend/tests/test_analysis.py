@@ -91,3 +91,17 @@ def test_backup_uses_explicit_database(tmp_path, monkeypatch):
     with patch("backup.subprocess.run", side_effect=command) as run:
         assert backup().read_bytes() == b"archive"
         assert run.call_count == 2
+
+
+def test_ask_without_index(client, headers):
+    tree = {"sha": "abc", "tree": [{"path": name, "type": "blob", "size": 42}
+                                   for name in ["README.md", "vendor/main.py", ".env"]]}
+    with patch.object(gh, "get_token", return_value="token"), patch.object(gh, "call_github", return_value=tree), \
+         patch.object(gh, "get_raw_file", return_value="Hello world") as read, patch.object(analysis, "model") as model, \
+         patch.object(analysis.code_index, "embeddings") as embedding:
+        model.invoke.return_value = SimpleNamespace(text="Hello [1]", usage_metadata={})
+        job = client.post("/github/repos/o/r/ask", headers=headers, json={"question": "What is this?"}).json()
+        result = client.get(f"/jobs/{job['job_id']}", headers=headers).json()["result"]
+        assert result["mode"] == "github" and result["sources"] == ["README.md:1-1"]
+        embedding.embed_query.assert_not_called()
+        read.assert_called_once_with("token", "o/r", "README.md", "abc")
