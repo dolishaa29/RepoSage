@@ -6,14 +6,14 @@ const tools = [
   {
     name: 'GitDiagram',
     origin: 'https://gitdiagram.com',
-    title: 'Architecture diagram',
+    action: 'Open architecture diagram',
     description: 'Explore how modules connect in an interactive diagram.',
     Icon: GridIcon,
   },
   {
     name: 'Gitingest',
     origin: 'https://gitingest.com',
-    title: 'Codebase digest',
+    action: 'Open codebase digest',
     description: 'Get the directory tree and source files as text for AI analysis.',
     Icon: BookIcon,
   },
@@ -39,25 +39,25 @@ export default function RepoAnalysis({ repos, connected }) {
         )}
       </div>
       {!repo ? (
-        <p className="text-sm text-ink-2">{connected ? 'No repositories available for analysis yet.' : 'Connect GitHub above to explore repository diagrams and code digests.'}</p>
+        <p className="text-sm text-ink-2">{connected ? 'GitDiagram and Gitingest need a public repository. No repositories are available yet.' : 'Connect GitHub to explore public repositories with GitDiagram and Gitingest.'}</p>
       ) : (
         <>
           {repo.private === false ? (
             <div className="grid sm:grid-cols-2 gap-3">
-              {tools.map(({ name, origin, title, description, Icon }) => (
+              {tools.map(({ name, origin, action, description, Icon }) => (
                 <a key={name} href={origin + '/' + repo.full_name} target="_blank" rel="noopener noreferrer"
                   className="rounded-xl border border-line bg-surface-2 p-4 hover:border-accent transition-colors">
-                  <span className="flex items-center gap-2 font-bold"><Icon size={18} />{title}</span>
+                  <span className="flex items-center gap-2 font-bold"><Icon size={18} />{name}</span>
                   <p className="my-2 text-sm text-ink-2">{description}</p>
-                  <span className="text-sm font-semibold">Open {name} ↗</span>
+                  <span className="text-sm font-semibold">{action} ↗</span>
                 </a>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-ink-2">External tools are available for public repositories only. You can index this repository in GitAudit for AI-assisted reviews.</p>
+            <p className="text-sm text-ink-2">Select a public repository to use GitDiagram or Gitingest. You can still explore this private repository and ask AI below.</p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <Link className="rounded-xl px-4 py-3 bg-accent text-on-accent font-bold" to={'/analysis/' + repo.full_name}>Explore repository & ask AI ?</Link>
+            <Link className="rounded-xl px-4 py-3 bg-accent text-on-accent font-bold" to={'/analysis/' + repo.full_name}>Explore repository & ask AI →</Link>
             <Link className="font-semibold hover:underline" to={'/repo/' + repo.full_name}>Index code or review pull requests →</Link>
             {repo.private === false && <span className="text-muted">External tools open in a new tab with the public repository name.</span>}
           </div>

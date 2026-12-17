@@ -82,6 +82,8 @@ const Dashboard = () => {
         <StatCard label="CI pass rate" value={passRate} note={`${stats.ci_passed} passed · ${stats.ci_failed} failed`} dot="bg-ok-text" />
       </section>
 
+      <RepoAnalysis repos={repos} connected={user.github_accounts.length > 0} />
+
       <section className="grid lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 min-w-0">
           <ActivityChart days={stats.last_14_days} />
@@ -109,7 +111,6 @@ const Dashboard = () => {
         <GithubAccounts accounts={user.github_accounts} />
       </section>
 
-      <RepoAnalysis repos={repos} connected={user.github_accounts.length > 0} />
       {user.github_accounts.length > 0 && <RepoList repos={repos} showAccount={user.github_accounts.length > 1} limit={6} />}
     </div>
   );
